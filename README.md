@@ -3,7 +3,7 @@
 [![build](https://github.com/carpentries/glosario-py/actions/workflows/build.yml/badge.svg)](https://github.com/carpentries/glosario-py/actions/workflows/build.yml)
 [![docs](https://github.com/carpentries/glosario-py/actions/workflows/docs.yml/badge.svg)](https://carpentries.github.io/glosario-py/)
 
-Package to define technical terms
+This python package enables programatic access to the [glosario](https://github.com/carpentries/glosario) glossary of technical terms. These definitions are used in the context of Carpentries lessons, where newly introduced terms require clarification. 
 
 ### Installation:
 
