@@ -10,6 +10,8 @@ Package to define technical terms
 pip install glosario
 ```
 
+Requires Python 3.10 or newer.
+
 ### Usage
 
 ```
