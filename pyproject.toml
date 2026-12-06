@@ -32,7 +32,7 @@ docs = ["sphinx>=7"]
 
 [project.urls]
 Homepage = "https://github.com/carpentries/glosario-py"
-Documentation = "https://glosario.readthedocs.io/en/latest/"
+Documentation = "https://carpentries.github.io/glosario-py/"
 Issues = "https://github.com/carpentries/glosario-py/issues"
 
 [dependency-groups]

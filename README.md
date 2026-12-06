@@ -1,6 +1,7 @@
 ## glosario
 
-[![Documentation Status](https://readthedocs.org/projects/glosario/badge/?version=latest)](https://glosario.readthedocs.io/en/latest/?badge=latest)
+[![build](https://github.com/carpentries/glosario-py/actions/workflows/build.yml/badge.svg)](https://github.com/carpentries/glosario-py/actions/workflows/build.yml)
+[![docs](https://github.com/carpentries/glosario-py/actions/workflows/docs.yml/badge.svg)](https://carpentries.github.io/glosario-py/)
 
 Package to define technical terms
 
@@ -34,7 +35,7 @@ Requires Python 3.10 or newer.
 
 ### Documentation
 
-The official documentation is hosted on Read the Docs: <https://glosario.readthedocs.io/en/latest/>
+The documentation is hosted on GitHub Pages: <https://carpentries.github.io/glosario-py/>
 
 ### Credits
 This package was created with Cookiecutter and the UBC-MDS/cookiecutter-ubc-mds project template, modified from the [pyOpenSci/cookiecutter-pyopensci](https://github.com/pyOpenSci/cookiecutter-pyopensci) project template and the [audreyr/cookiecutter-pypackage](https://github.com/audreyr/cookiecutter-pypackage).
