@@ -1,7 +1,8 @@
+import re
 from collections import Counter
+from difflib import get_close_matches
 from importlib.resources import files
 
-from textdistance import cosine
 from yaml import safe_load
 
 _GLOSSARY = files('glosario').joinpath('data', 'glossary.yml')
@@ -9,6 +10,13 @@ raw = safe_load(_GLOSSARY.read_text(encoding='utf-8'))
 Terms = {term['slug']: term for term in raw}
 
 __language__ = 'en'
+
+# A fuzzy match at or above this similarity is accepted as the answer.
+MATCH_CUTOFF = 0.85
+# Weaker matches down to this similarity are only offered as suggestions.
+SUGGESTION_CUTOFF = 0.6
+
+_index_cache = {}
 
 def get_languages_available():
     """
@@ -67,6 +75,10 @@ def set_language(language, verbose=False):
             print(f'Current Language: {__language__}\nNew Language: {language}')
         __language__ = language
 
+def __normalize__(text):
+    '''Lower-case a query and treat spaces, hyphens and underscores alike.'''
+    return re.sub(r'[\s_\-]+', ' ', str(text)).strip().casefold()
+
 def __search_word__(slug):
     '''Look up a definition in a glossary by slug.'''
     definition = Terms.get(slug)
@@ -76,18 +88,40 @@ def __known_words__():
     '''Report all known definition slugs as a set.'''
     return Terms.keys()
 
-def __search_similar_word__(slug):
-    '''Match up to most similar word'''
-    similarity_dict = {}
+def __build_index__(language):
+    '''Map every normalized name a term can be asked for to its slug.
 
-    for term in __known_words__():
-        similarity_dict[term] = cosine.normalized_similarity(slug, term)
-    
-    return max(similarity_dict, key = similarity_dict.get)
+    Names are added in priority order (slugs, then terms and acronyms in
+    the given language, then English ones) and the first one wins.
+    '''
+    if language not in _index_cache:
+        index = {}
+        for slug in Terms:
+            index.setdefault(__normalize__(slug), slug)
+        for lang in dict.fromkeys([language, 'en']):
+            for slug, entry in Terms.items():
+                names = entry.get(lang) or {}
+                for key in ('term', 'acronym'):
+                    if names.get(key):
+                        index.setdefault(__normalize__(names[key]), slug)
+        _index_cache[language] = index
+    return _index_cache[language]
+
+def __search_similar_word__(slug, n=1, cutoff=MATCH_CUTOFF):
+    '''Return up to n slugs whose names are close to the query, best first.'''
+    index = __build_index__(__language__)
+    names = get_close_matches(__normalize__(slug), list(index), n=n * 3, cutoff=cutoff)
+    return list(dict.fromkeys(index[name] for name in names))[:n]
 
 def define(slug):
     """
     Define a given word
+
+    The word is matched, ignoring case and treating spaces, hyphens and
+    underscores alike, against glossary slugs and against terms and
+    acronyms in the current language and in English. A close misspelling
+    is accepted, and the term it was matched to is printed; anything
+    weaker is reported as not found, with suggestions when there are any.
 
     Parameters
     ----------
@@ -96,18 +130,36 @@ def define(slug):
 
     Returns
     -------
-    str:
-      The word definition
+    str or None:
+      The word definition in the current language, or in English if the
+      term has not been translated yet. None if the word is not found.
 
     Examples
     --------
     >>> from glosario import glosario
     >>> glosario.define('data frame')
     """
-    try:
-        similar_word = __search_similar_word__(slug)
-        word_definition = __search_word__(similar_word)
-        
-        return word_definition['def']
-    except Exception:
+    index = __build_index__(__language__)
+    match = index.get(__normalize__(slug))
+
+    if match is None:
+        close = __search_similar_word__(slug)
+        match = close[0] if close else None
+        if match is not None:
+            # Say what was matched so a wrong guess is visible.
+            names = Terms[match].get(__language__) or Terms[match]['en']
+            print(f'No exact match for \'{slug}\'; showing \'{names["term"]}\'.')
+
+    if match is None:
         print('We couldn\'t find this word in the dictionary')
+        suggestions = __search_similar_word__(slug, n=3, cutoff=SUGGESTION_CUTOFF)
+        if suggestions:
+            print('Did you mean: ' + ', '.join(suggestions) + '?')
+        return None
+
+    word_definition = __search_word__(match)
+    if word_definition is None:
+        print(f'No \'{__language__}\' definition for \'{match}\' yet; showing the English one.')
+        word_definition = Terms[match]['en']
+
+    return word_definition['def']
