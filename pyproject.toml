@@ -1,20 +1,56 @@
-[tool.poetry]
-name = "glosario"
-version = "0.1"
-description = "Python package to define technical terms"
-authors = ["Ian Flores Siaca <iflores.siaca@gmail.com>", "Greg Wilson <greg@rstudio.com>", "François Michonneau"]
-license = "MIT"
-readme = "README.md"
-
-[tool.poetry.dependencies]
-python = "^3.7"
-pyyaml = "^5.3.1"
-textdistance = "^4.2.0"
-
-[tool.poetry.dev-dependencies]
-sphinx = "^3.1.0"
-sphinxcontrib-napoleon = "^0.7"
-
 [build-system]
-requires = ["poetry>=0.12"]
-build-backend = "poetry.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "glosario"
+version = "0.2.0"
+description = "Python package to define technical terms"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "Ian Flores Siaca", email = "iflores.siaca@gmail.com" },
+    { name = "Greg Wilson", email = "greg@rstudio.com" },
+    { name = "François Michonneau" },
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "pyyaml>=6",
+    "textdistance>=4.2",
+]
+
+[project.optional-dependencies]
+docs = ["sphinx>=7"]
+
+[project.urls]
+Homepage = "https://github.com/carpentries/glosario-py"
+Documentation = "https://glosario.readthedocs.io/en/latest/"
+Issues = "https://github.com/carpentries/glosario-py/issues"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["glosario"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/glosario", "/tests", "/utils", "/README.md", "/LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+# Pinned explicitly so results do not shift with ruff's default rule set.
+select = ["E4", "E7", "E9", "F"]

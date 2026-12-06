@@ -1,10 +1,11 @@
-from yaml import load, FullLoader
-from textdistance import cosine
-from pkg_resources import resource_stream
 from collections import Counter
+from importlib.resources import files
 
-stream = resource_stream(__name__, 'data/glossary.yml')
-raw = load(stream, Loader=FullLoader)
+from textdistance import cosine
+from yaml import safe_load
+
+_GLOSSARY = files('glosario').joinpath('data', 'glossary.yml')
+raw = safe_load(_GLOSSARY.read_text(encoding='utf-8'))
 Terms = {term['slug']: term for term in raw}
 
 __language__ = 'en'
@@ -58,7 +59,7 @@ def set_language(language, verbose=False):
 
     if language not in langs_available.keys():
         if verbose:
-            print('Currently we don\'t support this language.\nFeel free to submit definitions to this language at https://github.com/gvwilson/glossary')
+            print('Currently we don\'t support this language.\nFeel free to submit definitions to this language at https://github.com/carpentries/glosario')
         return None
     else:
         global __language__
@@ -108,5 +109,5 @@ def define(slug):
         word_definition = __search_word__(similar_word)
         
         return word_definition['def']
-    except:
+    except Exception:
         print('We couldn\'t find this word in the dictionary')
