@@ -24,12 +24,13 @@ Requires Python 3.10 or newer.
 
 - Defines technical terms in multiple languages
 - Allows for setting multiple languages in one script (sequentially)
-- Implements cosine similarity for matching words to closest slug
+- Looks terms up by slug, term or acronym, ignoring case and separators
+- Accepts close misspellings and suggests alternatives when a word is not found
+- Falls back to the English definition when a term has not been translated yet
 
 ### Dependencies
 
 - `PyYaml`
-- `textdistance`
 
 ### Documentation
 
