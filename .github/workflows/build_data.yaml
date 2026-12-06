@@ -1,31 +1,35 @@
+name: build_data
+
 on:
   schedule:
-  - cron: "0 0 * * *"
+    - cron: "0 0 * * *"
+  workflow_dispatch:
 
-name: build_data
+permissions:
+  contents: write
 
 jobs:
   build_data:
-    runs-on: macOS-latest
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v2
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
-          
+          python-version: "3.13"
+
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install requests
-          
-      - name: Download Glosario
+        run: python -m pip install pyyaml
+
+      - name: Download glossary
         run: python utils/download_data.py
 
-      - name: Push the new file to the repo
+      - name: Commit the glossary if it changed
         run: |
+          if git diff --quiet -- glosario/data/glossary.yml; then
+            echo "Glossary unchanged; nothing to commit."
+            exit 0
+          fi
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add glosario/data/glossary.yml
