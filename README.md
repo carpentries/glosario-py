@@ -15,16 +15,42 @@ Requires Python 3.10 or newer.
 
 ### Usage
 
-```
->>> from glosario import glosario
->>> glosario.set_language('en')
+Define a term, in English or in another language:
+
+```python
+>>> import glosario
 >>> glosario.define('data frame')
+'A two-dimensional data structure for storing tabular data in memory. ...'
+>>> glosario.define('data frame', lang='es')
+'Una estructura de datos bi-dimensional para guardar datos tabulares en memoria. ...'
 ```
+
+Use a `Glossary` to get the whole entry for a term or to see what is available:
+
+```python
+>>> from glosario import Glossary
+>>> glossary = Glossary()
+>>> entry = glossary.lookup('csv')
+>>> entry.term, entry.acronym, entry.slug
+('comma-separated values', 'CSV', 'csv')
+>>> glossary.languages('data frame')
+['en', 'fr', 'es', 'sw']
+```
+
+A word that is not in the glossary raises `TermNotFoundError`, with suggestions when there are similar terms:
+
+```python
+>>> glosario.define('frame')
+glosario.TermNotFoundError: 'frame' is not in the glossary. Did you mean: readme, root_mean_squared_error, data_frame?
+```
+
+The original interface, `from glosario import glosario` with `glosario.set_language()` and `glosario.define()`, still works.
 
 ### Features
 
 - Defines technical terms in multiple languages
-- Allows for setting multiple languages in one script (sequentially)
+- Returns definitions in any available language, chosen per call
+- Gives access to full entries (term, acronym, related terms) through a `Glossary` object
 - Looks terms up by slug, term or acronym, ignoring case and separators
 - Accepts close misspellings and suggests alternatives when a word is not found
 - Falls back to the English definition when a term has not been translated yet
