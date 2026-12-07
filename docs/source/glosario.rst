@@ -1,22 +1,16 @@
-glosario package
-================
+API reference
+=============
 
-Submodules
-----------
-
-glosario.glosario module
-------------------------
-
-.. automodule:: glosario.glosario
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-
-Module contents
----------------
+glosario
+--------
 
 .. automodule:: glosario
    :members:
-   :undoc-members:
+   :show-inheritance:
+
+Original interface: glosario.glosario
+-------------------------------------
+
+.. automodule:: glosario.glosario
+   :members:
    :show-inheritance:

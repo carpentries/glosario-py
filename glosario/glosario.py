@@ -1,22 +1,25 @@
-import re
-from collections import Counter
-from difflib import get_close_matches
-from importlib.resources import files
+"""The original module-level interface.
 
-from yaml import safe_load
+It keeps one current language for the whole session and prints messages
+instead of raising errors or warnings. It is a thin layer over
+:mod:`glosario.core`; new code can use :func:`glosario.define` and
+:class:`glosario.Glossary` directly.
+"""
 
-_GLOSSARY = files('glosario').joinpath('data', 'glossary.yml')
-raw = safe_load(_GLOSSARY.read_text(encoding='utf-8'))
+from .core import (  # noqa: F401  (the cutoffs are re-exported)
+    MATCH_CUTOFF,
+    SUGGESTION_CUTOFF,
+    TermNotFoundError,
+    _bundled_entries,
+    _default_glossary,
+)
+
+_glossary = _default_glossary()
+
+raw = _bundled_entries()
 Terms = {term['slug']: term for term in raw}
 
 __language__ = 'en'
-
-# A fuzzy match at or above this similarity is accepted as the answer.
-MATCH_CUTOFF = 0.85
-# Weaker matches down to this similarity are only offered as suggestions.
-SUGGESTION_CUTOFF = 0.6
-
-_index_cache = {}
 
 def get_languages_available():
     """
@@ -35,19 +38,11 @@ def get_languages_available():
     >>> from glosario import glosario
     >>> glosario.get_languages_available()
     """
-    lang_dict = Counter()
-
-    for _, values in Terms.items():
-        keys = list(values.keys())
-        for key in keys:
-            if key != 'slug' and key != 'ref':
-                lang_dict.update({key: 1})
-
-    return lang_dict
+    return _glossary.languages()
 
 def set_language(language, verbose=False):
     """
-    Get all languages available part of the dictionary.
+    Set the language definitions are returned in.
 
     Parameters
     ----------
@@ -75,44 +70,6 @@ def set_language(language, verbose=False):
             print(f'Current Language: {__language__}\nNew Language: {language}')
         __language__ = language
 
-def __normalize__(text):
-    '''Lower-case a query and treat spaces, hyphens and underscores alike.'''
-    return re.sub(r'[\s_\-]+', ' ', str(text)).strip().casefold()
-
-def __search_word__(slug):
-    '''Look up a definition in a glossary by slug.'''
-    definition = Terms.get(slug)
-    return definition.get(__language__)
-
-def __known_words__():
-    '''Report all known definition slugs as a set.'''
-    return Terms.keys()
-
-def __build_index__(language):
-    '''Map every normalized name a term can be asked for to its slug.
-
-    Names are added in priority order (slugs, then terms and acronyms in
-    the given language, then English ones) and the first one wins.
-    '''
-    if language not in _index_cache:
-        index = {}
-        for slug in Terms:
-            index.setdefault(__normalize__(slug), slug)
-        for lang in dict.fromkeys([language, 'en']):
-            for slug, entry in Terms.items():
-                names = entry.get(lang) or {}
-                for key in ('term', 'acronym'):
-                    if names.get(key):
-                        index.setdefault(__normalize__(names[key]), slug)
-        _index_cache[language] = index
-    return _index_cache[language]
-
-def __search_similar_word__(slug, n=1, cutoff=MATCH_CUTOFF):
-    '''Return up to n slugs whose names are close to the query, best first.'''
-    index = __build_index__(__language__)
-    names = get_close_matches(__normalize__(slug), list(index), n=n * 3, cutoff=cutoff)
-    return list(dict.fromkeys(index[name] for name in names))[:n]
-
 def define(slug):
     """
     Define a given word
@@ -139,25 +96,20 @@ def define(slug):
     >>> from glosario import glosario
     >>> glosario.define('data frame')
     """
-    index = __build_index__(__language__)
-    match = index.get(__normalize__(slug))
-
-    if match is None:
-        close = __search_similar_word__(slug)
-        match = close[0] if close else None
-        if match is not None:
-            # Say what was matched so a wrong guess is visible.
-            names = Terms[match].get(__language__) or Terms[match]['en']
-            print(f'No exact match for \'{slug}\'; showing \'{names["term"]}\'.')
-
-    if match is None:
+    try:
+        match, exact = _glossary._resolve(slug, __language__)
+    except TermNotFoundError as error:
         print('We couldn\'t find this word in the dictionary')
-        suggestions = __search_similar_word__(slug, n=3, cutoff=SUGGESTION_CUTOFF)
-        if suggestions:
-            print('Did you mean: ' + ', '.join(suggestions) + '?')
+        if error.suggestions:
+            print('Did you mean: ' + ', '.join(error.suggestions) + '?')
         return None
 
-    word_definition = __search_word__(match)
+    if not exact:
+        # Say what was matched so a wrong guess is visible.
+        names = Terms[match].get(__language__) or Terms[match]['en']
+        print(f'No exact match for \'{slug}\'; showing \'{names["term"]}\'.')
+
+    word_definition = Terms[match].get(__language__)
     if word_definition is None:
         print(f'No \'{__language__}\' definition for \'{match}\' yet; showing the English one.')
         word_definition = Terms[match]['en']
