@@ -59,21 +59,18 @@ Get Started!
 
 Ready to contribute? Here's how to set up `glosario` for local development.
 
-1. Fork the `glosario` repo on GitHub.
+1. Fork the `glosario-py` repo on GitHub.
 2. Clone your fork locally::
 
-    $ git clone git@github.com:your_name_here/glosario.git
+    $ git clone git@github.com:your_name_here/glosario-py.git
 
-3. `glosario` uses `poetry` for package management and setup.
+3. Within the cloned repository dir, create a virtual environment and install
+   the package with its development tools (this needs pip 25.1 or newer)::
 
-Ensure that  `poetry` is installed::
-
-    $ curl -sSL https://raw.githubusercontent.com/python-poetry/poetry/master/get-poetry.py | python -
-
-Once installed, and within the cloned repository dir, create a virtual environment and install dependences::
-
-    $ poetry shell
-    $ poetry install 
+    $ python -m venv .venv
+    $ source .venv/bin/activate
+    $ python -m pip install --upgrade pip
+    $ python -m pip install -e . --group dev
 
 4. Create a branch for local development::
 
@@ -81,12 +78,11 @@ Once installed, and within the cloned repository dir, create a virtual environme
 
    Now you can make your changes locally.
 
-5. When you're done making changes, check that your changes pass flake8 and the
-   tests::
+5. When you're done making changes, check that your changes pass the linter
+   and the tests::
 
-    $ flake8 glosario tests
-    $ python setup.py test or py.test
-    $ tox
+    $ ruff check .
+    $ pytest
 
 6. Commit your changes and push your branch to GitHub::
 
@@ -97,12 +93,19 @@ Once installed, and within the cloned repository dir, create a virtual environme
 7. Submit a pull request through the GitHub website.
 
 Building this documentation
-----------------------------
-The project's documentation can be found in the ``docs/`` dir and is built with `sphinx <https://www.sphinx-doc.org/en/master/index.html>`_. Once you have a local environment setup as described above, you can build the documentation by either running `make.bat` on windows or typing on Linux/Mac::
+---------------------------
 
-    $ make 
+The project's documentation can be found in the ``docs/`` dir and is built with
+`sphinx <https://www.sphinx-doc.org/en/master/index.html>`_. Once you have a
+local environment set up as described above, install the documentation tools
+and build the site::
 
-This compiles the reStructuredText into html. 
+    $ python -m pip install -e ".[docs]"
+    $ sphinx-build -b html -W docs docs/_build/html
+
+This compiles the reStructuredText into HTML in ``docs/_build/html``. The same
+build runs on every pull request, and the site is published to
+https://carpentries.github.io/glosario-py/ when changes reach ``main``.
 
 Pull Request Guidelines
 -----------------------
@@ -112,24 +115,21 @@ Before you submit a pull request, check that it meets these guidelines:
 1. The pull request should include tests.
 2. If the pull request adds functionality, the docs should be updated. Put
    your new functionality into a function with a docstring, and add the
-   feature to the list in README.rst.
-3. The pull request should work for Python 2.7, 3.4, 3.5 and 3.6, and for PyPy. Check
-   https://travis-ci.org/ian-flores/glosario/pull_requests
-   and make sure that the tests pass for all supported Python versions.
-
+   feature to the list in README.md.
+3. The pull request should work for every supported Python version (3.10 and
+   newer). The ``build`` workflow tests them all on each pull request; make
+   sure it passes.
 
 Deploying
 ---------
 
-A reminder for the maintainers on how to deploy.
-Make sure all your changes are committed (including an entry in HISTORY.rst).
-Then run::
+A reminder for the maintainers on how to deploy. Update ``version`` in
+``pyproject.toml``, merge that to ``main``, then tag the release::
 
-$ bumpversion patch # possible: major / minor / patch
-$ git push
-$ git push --tags
+    $ git tag v0.2.0  # must match the version in pyproject.toml
+    $ git push origin v0.2.0
 
-Travis will then deploy to PyPI if tests pass.
+The ``release`` workflow builds the package and publishes it to PyPI.
 
 Code of Conduct
 ---------------
